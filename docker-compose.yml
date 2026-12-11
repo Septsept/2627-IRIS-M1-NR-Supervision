@@ -1,0 +1,84 @@
+# Chaîne de supervision énergétique : capteur -> Prometheus -> Grafana
+#
+# Linux (machine physique, Docker Engine) : docker compose --profile mesure up -d
+# Mac, Windows, machine virtuelle        : docker compose --profile rejeu up -d
+# Générer une charge CPU (mode mesure)   : docker compose run --rm charge
+
+name: mesure-impact
+
+services:
+
+  # Capteur réel : lit les compteurs RAPL du processeur (Linux uniquement)
+  scaphandre:
+    image: hubblo/scaphandre:latest
+    profiles: ["mesure"]
+    privileged: true
+    command: ["prometheus"]
+    volumes:
+      - /proc:/proc
+      - /sys/class/powercap:/sys/class/powercap
+    ports:
+      - "8080:8080"
+    networks:
+      supervision:
+        aliases: [capteur]
+    restart: unless-stopped
+
+  # Capteur de rejeu : mêmes métriques, lues dans rejeu/scenario.csv
+  rejeu:
+    image: python:3.12-slim
+    profiles: ["rejeu"]
+    command: ["python3", "/rejeu/rejeu.py"]
+    volumes:
+      - ./rejeu:/rejeu:ro
+    ports:
+      - "8080:8080"
+    networks:
+      supervision:
+        aliases: [capteur]
+    restart: unless-stopped
+
+  # Base de séries temporelles : interroge le capteur toutes les 5 secondes
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    networks: [supervision]
+    restart: unless-stopped
+
+  # Visualisation : http://localhost:3000 (sans mot de passe, usage local uniquement)
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_DEFAULT_LANGUAGE: "fr-FR"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/mesure-impact.json"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on: [prometheus]
+    networks: [supervision]
+    restart: unless-stopped
+
+  # Charge CPU à la demande
+  charge:
+    image: python:3.12-slim
+    profiles: ["charge"]
+    entrypoint: ["python3", "/charge/charge.py"]
+    volumes:
+      - ./charge:/charge:ro
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  supervision:

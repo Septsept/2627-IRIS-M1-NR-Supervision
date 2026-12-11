@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Le capteur : Scaphandre en mode mesure, ou le rejeu
+  - job_name: capteur
+    static_configs:
+      - targets: ["capteur:8080"]

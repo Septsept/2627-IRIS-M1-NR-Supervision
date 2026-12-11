@@ -1,0 +1,88 @@
+{
+  "title": "Mesure d'impact : point de départ",
+  "uid": "mesure-impact",
+  "editable": true,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "timezone": "browser",
+  "tags": [
+    "mesure-impact"
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "facteur",
+        "label": "Facteur d'émission (gCO2e/kWh)",
+        "query": "51.9",
+        "current": {
+          "text": "51.9",
+          "value": "51.9"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "51.9",
+            "value": "51.9"
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Puissance de la machine (W)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "scaph_host_power_microwatts / 1e6",
+          "legendFormat": "Machine"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 1,
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}
